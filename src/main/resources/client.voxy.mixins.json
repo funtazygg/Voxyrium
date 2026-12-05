@@ -45,6 +45,7 @@
     "sodium.MixinSodiumWorldRenderer",
 //? if MC_26_3
     "sodium.MixinTerrainRenderContext",
+    "aetherium.MixinAetheriumShaderPackEngine",
 //? endif
     "sodium.MixinVisibleChunkCollector",
     "vk.AccessorVulkanCommandEncoder",

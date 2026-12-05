@@ -95,7 +95,17 @@ def findSodiumVersion() {
     String version_str;
     boolean modrinth_version = key.endsWith("_modrinth");
     if (modrinth_version) {
-        version_str = (sodium_entry.value=~/[^-]*-([^-]*-?[^-]*)-.*/)[0][1];
+        // Modrinth IDs are <minecraft-tag>-<mod-version>-fabric. Keep the
+        // complete semantic version, including prerelease suffixes such as
+        // 0.9.4-beta.2; dropping the suffix makes Fabric reject the real mod.
+        int separator = sodium_entry.value.indexOf('-')
+        if (separator < 0) {
+            throw new GradleException("Invalid Sodium Modrinth version ID: " + sodium_entry.value)
+        }
+        version_str = sodium_entry.value.substring(separator + 1)
+        if (version_str.endsWith("-fabric")) {
+            version_str = version_str.substring(0, version_str.length() - "-fabric".length())
+        }
     } else {
         version_str = sodium_entry.value.split("\\+")[0];
     }

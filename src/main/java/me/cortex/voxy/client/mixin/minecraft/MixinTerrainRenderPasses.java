@@ -6,7 +6,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import me.cortex.voxy.client.compat.AetheriumCompat;
 import me.cortex.voxy.client.core.VoxyTerrainRendering;
+import me.cortex.voxy.client.core.backend.VoxyGraphicsBackend;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
@@ -26,7 +28,8 @@ public class MixinTerrainRenderPasses {
     private void voxy$insertOpaqueBeforeWater(LevelRenderer renderer, ChunkSectionsToRender sections,
                                              FeatureRenderDispatcher.PreparedFrame features, RenderPass solidPass,
                                              Operation<Void> original) {
-        if (!VoxyTerrainRendering.needsSeparateTerrainPass()) {
+        if (!VoxyTerrainRendering.needsSeparateTerrainPass()
+                || AetheriumCompat.isLoaded() && VoxyGraphicsBackend.usesBlaze3dRenderer()) {
             original.call(renderer, sections, features, solidPass);
             return;
         }
@@ -50,13 +53,19 @@ public class MixinTerrainRenderPasses {
     private void voxy$afterTerrainPass(GpuBufferSlice fog, boolean useOit, ChunkSectionsToRender sections,
                                      FeatureRenderDispatcher.PreparedFrame features, boolean seeThrough,
                                      boolean alwaysOnTop, CallbackInfo ci) {
-        VoxyTerrainRendering.renderOpaque();
-        if (!useOit) VoxyTerrainRendering.renderTranslucent();
+        boolean aetheriumBlaze3d = AetheriumCompat.isLoaded()
+                && VoxyGraphicsBackend.usesBlaze3dRenderer();
+        if (!aetheriumBlaze3d) {
+            VoxyTerrainRendering.renderOpaque();
+            if (!useOit) VoxyTerrainRendering.renderTranslucent();
+        }
     }
 
     @Inject(method = "executeOit", at = @At("TAIL"))
     private void voxy$afterOitComposite(CallbackInfo ci) {
-        VoxyTerrainRendering.renderTranslucent();
+        if (!AetheriumCompat.isLoaded() || !VoxyGraphicsBackend.usesBlaze3dRenderer()) {
+            VoxyTerrainRendering.renderTranslucent();
+        }
     }
 }
 //? endif

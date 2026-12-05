@@ -5,6 +5,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 //? else
 import com.mojang.blaze3d.systems.GpuDevice;
 //? endif
+import me.cortex.voxy.client.compat.AetheriumCompat;
 import me.cortex.voxy.client.compat.IrisBackendCompat;
 import me.cortex.voxy.client.config.VoxyConfig;
 import me.cortex.voxy.client.core.IVoxyRenderSystemHolder;
@@ -155,6 +156,11 @@ public class VoxyClient implements ClientModInitializer {
                 ? VoxyGraphicsBackend.RendererMode.NATIVE
                 : rendererMode;
         VoxyGraphicsBackend.RendererMode effectiveMode = requestedMode;
+
+        if (AetheriumCompat.isLoaded() && requestedMode == VoxyGraphicsBackend.RendererMode.NATIVE) {
+            Logger.warn("Aetherium is installed, but the Native Voxy renderer bypasses RenderPearl's G-buffer. "
+                    + "Blaze3D is the recommended renderer for shader-pack compositing.");
+        }
 
         if (requestedMode == VoxyGraphicsBackend.RendererMode.BLAZE3D
                 && !allowBlaze3dWithIris

@@ -20,7 +20,7 @@
   "voxy.config.general.rendering.tooltip": "Activa o desactiva el renderizado de Voxy",
 
   "voxy.config.general.renderer_backend": "Motor de renderizado",
-  "voxy.config.general.renderer_backend.tooltip": "Selecciona el motor de renderizado de Voxy. Nativo usa el renderizador Vulkan/OpenGL de Voxy. Blaze3D usa la API pública de renderizado de Minecraft.",
+  "voxy.config.general.renderer_backend.tooltip": "Selecciona el motor de Voxy. Nativo usa el renderizador Vulkan/OpenGL de Voxy. Blaze3D usa la API pública de Minecraft y se prefiere automáticamente con Aetherium para enviar la composición de Voxy a su G-buffer.",
   "voxy.config.general.renderer_backend.native": "Nativo",
   "voxy.config.general.renderer_backend.blaze3d": "Blaze3D",
 

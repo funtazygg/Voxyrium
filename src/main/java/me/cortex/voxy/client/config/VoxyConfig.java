@@ -4,6 +4,7 @@ import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
+import me.cortex.voxy.client.compat.AetheriumCompat;
 import me.cortex.voxy.client.core.NormalRenderPipeline;
 import me.cortex.voxy.client.core.SSAO;
 import me.cortex.voxy.client.core.backend.VoxyGraphicsBackend;
@@ -37,11 +38,21 @@ public class VoxyConfig {
     public int blaze3dLodUploadsPerFrame = 8;
     public String fogMode;
     public boolean dontUseSodiumBuilderThreads = false;
-    public String rendererBackend = "native";
+    // null means automatic: Blaze3D with Aetherium (RenderPearl/G-buffer), Native otherwise.
+    public String rendererBackend;
+    // Distinguishes an explicit user choice from the previous default stored in older configs.
+    public boolean rendererBackendExplicitlySet = false;
     public boolean showBlaze3dIrisWarning = true;
 
     public VoxyGraphicsBackend.RendererMode getRendererBackendMode() {
-        if (this.rendererBackend == null) return VoxyGraphicsBackend.RendererMode.NATIVE;
+        if (AetheriumCompat.isLoaded() && !this.rendererBackendExplicitlySet) {
+            return VoxyGraphicsBackend.RendererMode.BLAZE3D;
+        }
+        if (this.rendererBackend == null) {
+            return AetheriumCompat.isLoaded()
+                    ? VoxyGraphicsBackend.RendererMode.BLAZE3D
+                    : VoxyGraphicsBackend.RendererMode.NATIVE;
+        }
         try {
             return VoxyGraphicsBackend.RendererMode.valueOf(this.rendererBackend.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException exception) {
@@ -51,6 +62,7 @@ public class VoxyConfig {
 
     public void setRendererBackendMode(VoxyGraphicsBackend.RendererMode mode) {
         this.rendererBackend = mode.name().toLowerCase(Locale.ROOT);
+        this.rendererBackendExplicitlySet = true;
     }
 
     public String ssaoMode;

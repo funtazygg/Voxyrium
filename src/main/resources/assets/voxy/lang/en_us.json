@@ -20,7 +20,7 @@
   "voxy.config.general.rendering.tooltip": "Enables or disables voxy rendering",
 
   "voxy.config.general.renderer_backend": "Renderer backend",
-  "voxy.config.general.renderer_backend.tooltip": "Selects Voxy's renderer. Native uses Voxy's Vulkan/OpenGL renderer. Blaze3D uses Minecraft's public rendering API.",
+  "voxy.config.general.renderer_backend.tooltip": "Selects Voxy's renderer. Native uses Voxy's Vulkan/OpenGL renderer. Blaze3D uses Minecraft's public rendering API and is preferred automatically with Aetherium so Voxy's composite passes can enter its G-buffer.",
   "voxy.config.general.renderer_backend.native": "Native",
   "voxy.config.general.renderer_backend.blaze3d": "Blaze3D",
 
