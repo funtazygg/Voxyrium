@@ -6,6 +6,7 @@ import me.cortex.voxy.client.core.backend.blaze3d.VoxyBlaze3DProbeRenderer;
 import me.cortex.voxy.client.core.util.IrisUtil;
 import me.cortex.voxy.client.core.vk.MinecraftVkHost;
 import me.cortex.voxy.client.core.vk.MinecraftVkHostAdapter;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.viewport.CameraTransform;
 import net.caffeinemc.mods.sodium.client.util.GameRendererStorage;
@@ -29,10 +30,18 @@ public final class VoxyTerrainRendering {
     }
 
     public static void renderOpaque() {
+        renderOpaque(Minecraft.getInstance().gameRenderer.mainRenderTarget());
+    }
+
+    /**
+     * Render into the exact target owned by the caller. Aetherium may temporarily replace or
+     * wrap Minecraft's main target while a shader pack is active; using its target parameter
+     * keeps Voxy's composite eligible for Aetherium's main-colour-to-G-buffer redirection.
+     */
+    public static void renderOpaque(RenderTarget target) {
         if (matrices == null || opaqueRendered || IrisUtil.irisShadowActive()) return;
         opaqueRendered = true;
         var gameRenderer = Minecraft.getInstance().gameRenderer;
-        var target = gameRenderer.mainRenderTarget();
         if (VoxyGraphicsBackend.usesBlaze3dRenderer()) {
             VoxyBlaze3DProbeRenderer.renderOpaque(matrices, target.getColorTextureView(),
                     target.getDepthTextureView(), camera, ((GameRendererStorage) gameRenderer).sodium$getFogParameters());
@@ -46,10 +55,14 @@ public final class VoxyTerrainRendering {
     }
 
     public static void renderTranslucent() {
+        renderTranslucent(Minecraft.getInstance().gameRenderer.mainRenderTarget());
+    }
+
+    /** Render translucent LODs into the same caller-owned target as the opaque pass. */
+    public static void renderTranslucent(RenderTarget target) {
         try {
             if (matrices == null || !VoxyGraphicsBackend.usesBlaze3dRenderer() || IrisUtil.irisShadowActive()) return;
             var gameRenderer = Minecraft.getInstance().gameRenderer;
-            var target = gameRenderer.mainRenderTarget();
             var fog = ((GameRendererStorage) gameRenderer).sodium$getFogParameters();
             VoxyBlaze3DProbeRenderer.renderWater(matrices, target.getColorTextureView(), target.getDepthTextureView(), camera, fog);
         } finally {
