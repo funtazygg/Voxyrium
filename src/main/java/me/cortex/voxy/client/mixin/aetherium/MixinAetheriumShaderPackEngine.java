@@ -11,6 +11,7 @@ import java.util.Map;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -26,6 +27,13 @@ import me.cortex.voxy.common.Logger;
 public abstract class MixinAetheriumShaderPackEngine {
     @Shadow @Final
     private Map<CompiledRenderPipeline, RenderPipeline> compiledToVanilla;
+
+    // These are frame-hot hooks. Keep the diagnostics to one line per pass type,
+    // rather than emitting four lines for every Voxy composite on every frame.
+    @Unique private static boolean voxy$loggedOpaqueRedirect;
+    @Unique private static boolean voxy$loggedTranslucentRedirect;
+    @Unique private static boolean voxy$loggedOpaquePipeline;
+    @Unique private static boolean voxy$loggedTranslucentPipeline;
 
     @Inject(method = "afterOpaque", at = @At("HEAD"), remap = false, require = 1)
     private void voxy$renderOpaqueBeforeDeferred(RenderTarget mainTarget, CallbackInfo ci) {
@@ -46,7 +54,11 @@ public abstract class MixinAetheriumShaderPackEngine {
     private void voxy$traceCompositeRedirect(RenderPassDescriptor descriptor,
                                                CallbackInfoReturnable<RenderPassDescriptor> cir) {
         String label = descriptor.label().get();
-        if (label.startsWith("Voxy Blaze3D ") && label.endsWith(" composite")) {
+        boolean translucent = label.equals("Voxy Blaze3D translucent composite");
+        boolean opaque = label.equals("Voxy Blaze3D opaque composite");
+        if ((opaque && !voxy$loggedOpaqueRedirect) || (translucent && !voxy$loggedTranslucentRedirect)) {
+            if (opaque) voxy$loggedOpaqueRedirect = true;
+            if (translucent) voxy$loggedTranslucentRedirect = true;
             RenderPassDescriptor redirected = cir.getReturnValue();
             Logger.info("Aetherium Voxy G-buffer redirect: " + label
                     + ", redirected=" + (redirected != descriptor)
@@ -61,8 +73,14 @@ public abstract class MixinAetheriumShaderPackEngine {
         RenderPipeline source = compiledToVanilla.get(pipeline);
         if (source != null && "voxy".equals(source.getLocation().getNamespace())
                 && source.getLocation().getPath().contains("composite")) {
-            Logger.info("Aetherium Voxy pipeline substitute: " + source.getLocation()
-                    + ", substituted=" + (cir.getReturnValue() != pipeline));
+            boolean translucent = source.getLocation().getPath().contains("translucent_composite");
+            boolean alreadyLogged = translucent ? voxy$loggedTranslucentPipeline : voxy$loggedOpaquePipeline;
+            if (!alreadyLogged) {
+                if (translucent) voxy$loggedTranslucentPipeline = true;
+                else voxy$loggedOpaquePipeline = true;
+                Logger.info("Aetherium Voxy pipeline substitute: " + source.getLocation()
+                        + ", substituted=" + (cir.getReturnValue() != pipeline));
+            }
         }
     }
 }

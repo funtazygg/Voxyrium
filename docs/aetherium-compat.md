@@ -7,15 +7,14 @@ those passes to its G-buffer.
 
 The optional `MixinAetheriumShaderPackEngine` submits Voxy's opaque composite before
 Aetherium captures opaque depth and runs deferred programs, and submits Voxy's
-translucent composite after the deferred stage. Both passes now use the exact
+translucent composite after the deferred stage. The bridge is used only while Aetherium reports an active shader-pack world frame. If its pack is disabled, Voxy falls back to its ordinary Sodium terrain-pass integration instead of waiting for an Aetherium hook that will not run. Both shader-pack passes use the exact
 `RenderTarget` supplied to Aetherium's `afterOpaque` hook. This is important: Aetherium
 redirects a pass only when its colour attachment is the same main target that the
 shader-pack engine is managing. Looking up `Minecraft.gameRenderer.mainRenderTarget()`
 again can select a different target during wrapped/scaled rendering and silently bypass
 the G-buffer redirect.
 
-For runtime diagnosis, Voxyrium logs two lines per composite pass when the Aetherium
-hook is reached:
+For runtime diagnosis, Voxyrium logs each diagnostic once per client session (not every frame) when the Aetherium hook is reached:
 
 - `Aetherium Voxy G-buffer redirect: ... redirected=true` means RenderPearl replaced
   the destination with Aetherium's G-buffer attachments. `redirected=false` means the

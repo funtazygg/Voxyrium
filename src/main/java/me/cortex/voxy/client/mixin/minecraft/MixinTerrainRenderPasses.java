@@ -29,7 +29,7 @@ public class MixinTerrainRenderPasses {
                                              FeatureRenderDispatcher.PreparedFrame features, RenderPass solidPass,
                                              Operation<Void> original) {
         if (!VoxyTerrainRendering.needsSeparateTerrainPass()
-                || AetheriumCompat.isLoaded() && VoxyGraphicsBackend.usesBlaze3dRenderer()) {
+                || AetheriumCompat.isShaderPackActive() && VoxyGraphicsBackend.usesBlaze3dRenderer()) {
             original.call(renderer, sections, features, solidPass);
             return;
         }
@@ -53,7 +53,7 @@ public class MixinTerrainRenderPasses {
     private void voxy$afterTerrainPass(GpuBufferSlice fog, boolean useOit, ChunkSectionsToRender sections,
                                      FeatureRenderDispatcher.PreparedFrame features, boolean seeThrough,
                                      boolean alwaysOnTop, CallbackInfo ci) {
-        boolean aetheriumBlaze3d = AetheriumCompat.isLoaded()
+        boolean aetheriumBlaze3d = AetheriumCompat.isShaderPackActive()
                 && VoxyGraphicsBackend.usesBlaze3dRenderer();
         if (!aetheriumBlaze3d) {
             VoxyTerrainRendering.renderOpaque();
@@ -63,7 +63,7 @@ public class MixinTerrainRenderPasses {
 
     @Inject(method = "executeOit", at = @At("TAIL"))
     private void voxy$afterOitComposite(CallbackInfo ci) {
-        if (!AetheriumCompat.isLoaded() || !VoxyGraphicsBackend.usesBlaze3dRenderer()) {
+        if (!AetheriumCompat.isShaderPackActive() || !VoxyGraphicsBackend.usesBlaze3dRenderer()) {
             VoxyTerrainRendering.renderTranslucent();
         }
     }
