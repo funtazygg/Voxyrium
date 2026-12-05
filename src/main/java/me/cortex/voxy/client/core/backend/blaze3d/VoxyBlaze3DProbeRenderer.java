@@ -909,7 +909,7 @@ public final class VoxyBlaze3DProbeRenderer {
             logPerformanceSample("opaque", profileElapsed(frameStart), maskNanos, refreshNanos, drawNanos, 0L);
             if (frameCount == 1 || frameCount % LOG_INTERVAL_FRAMES == 0) {
                 Logger.info("Blaze3D probe frame " + frameCount
-                        + " opaque pass submitted before Vanilla translucent terrain; color=" + colorTarget.getWidth(0) + "x" + colorTarget.getHeight(0)
+                        + " opaque composite submitted; color=" + colorTarget.getWidth(0) + "x" + colorTarget.getHeight(0)
                         + ", depth=" + depthTarget.getWidth(0) + "x" + depthTarget.getHeight(0)
                         + ", " + getLodDebugSummary());
             }

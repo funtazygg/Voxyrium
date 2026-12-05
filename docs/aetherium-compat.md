@@ -2,43 +2,47 @@
 
 Voxyrium detects Aetherium by its Fabric mod id (`aetherium`). When no renderer choice
 has been saved in `config/voxy-config.json`, it selects Voxy's Blaze3D renderer so the
-Voxy composite passes are submitted through RenderPearl. Aetherium can then redirect
-those passes to its G-buffer.
+Voxy render passes use RenderPearl.
 
-The optional `MixinAetheriumShaderPackEngine` submits Voxy's opaque composite before
-Aetherium captures opaque depth and runs deferred programs, and submits Voxy's
-translucent composite after the deferred stage. The bridge is used only while Aetherium reports an active shader-pack world frame. If its pack is disabled, Voxy falls back to its ordinary Sodium terrain-pass integration instead of waiting for an Aetherium hook that will not run. Both shader-pack passes use the exact
-`RenderTarget` supplied to Aetherium's `afterOpaque` hook. This is important: Aetherium
-redirects a pass only when its colour attachment is the same main target that the
-shader-pack engine is managing. Looking up `Minecraft.gameRenderer.mainRenderTarget()`
-again can select a different target during wrapped/scaled rendering and silently bypass
-the G-buffer redirect.
+## Rendering with a shader pack
 
-For runtime diagnosis, Voxyrium logs each diagnostic once per client session (not every frame) when the Aetherium hook is reached:
+Aetherium's shader-pack terrain path is a deferred G-buffer pipeline. Distant Horizons
+is supported by Aetherium through dedicated `dh_terrain` / `dh_water` shader-pack
+programs and a native LOD render pass. Voxy's current Blaze3D backend does not submit
+that native LOD pass: it renders a pre-lit colour/depth image offscreen and composites
+that image. Redirecting this fullscreen composite into Aetherium's G-buffer leaves the
+shader pack without the normal, material and lighting inputs it expects for terrain.
 
-- `Aetherium Voxy G-buffer redirect: ... redirected=true` means RenderPearl replaced
-  the destination with Aetherium's G-buffer attachments. `redirected=false` means the
-  pass missed that routing and is still targeting the original framebuffer.
-- `Aetherium Voxy pipeline substitute: voxy:...composite, substituted=true` means
-  Aetherium recognised Voxy's compiled pipeline and replaced it with a widened pipeline
-  that can render into the pack's G-buffer. `substituted=false` means the compiled Voxy
-  pipeline was not replaced.
+Until Voxy exposes those per-face surface inputs through an Aetherium LOD pipeline, the
+compatibility bridge uses a visibility-first fallback:
+
+- When an Aetherium shader-pack world frame is active, Voxy's own terrain-pass hook is
+  skipped so the composite is not submitted twice.
+- The bridge captures that state at `ShaderPackEngine.afterHand` HEAD, before Aetherium
+  clears its active-world flag.
+- At `afterHand` RETURN, after Aetherium's deferred, composite and final stages have
+  finished, Voxy submits its opaque and translucent composites directly to the supplied
+  Minecraft main render target. The composite continues to depth-test against the vanilla
+  world, so nearby vanilla geometry remains in front of distant LODs.
+- When no Aetherium shader pack is active, Voxy uses its normal Sodium/Blaze3D terrain
+  integration instead.
+
+This fallback should make Voxy geometry visible with shader packs, but it does **not**
+provide shader-pack deferred lighting, PBR material interpretation, shader-pack shadows,
+or LOD shadow casters for Voxy geometry. Those require a true Aetherium LOD pipeline and
+are not claimed by this compatibility layer.
+
+The runtime log line
+`Aetherium Voxy composite: submitted after shader-pack final pass`
+confirms that the post-composite hook was reached. `Blaze3D probe frame` lines report
+whether Voxy has drawable LOD meshes and submits draw calls.
+
+## Renderer selection
 
 A saved explicit renderer choice is respected. The Native Vulkan renderer records
-directly into Minecraft's Vulkan command buffer and does not pass its composite through
-RenderPearl, so it cannot be redirected by Aetherium's G-buffer hooks. Blaze3D is
-therefore the recommended renderer when Aetherium shader packs are active.
-
-## Current limitations
-
-This bridge is a G-buffer-aware composite path, not full parity with Voxy's Distant
-Horizons shader integration. Voxy still shades its LODs with its own renderer before
-compositing; it does not yet expose per-face Voxy material/normal data as Aetherium
-shader-pack terrain program inputs, nor does it submit Voxy LOD casters into Aetherium's
-shadow-map pipeline. Shader packs can process the resulting colour/depth composite, but
-pack-specific terrain lighting, material effects, and LOD shadows are not guaranteed.
+directly into Minecraft's Vulkan command buffer and does not use this Blaze3D
+post-composite path. Blaze3D is therefore the recommended renderer while an Aetherium
+shader pack is active.
 
 A successful Gradle build validates source compilation and static pipeline checks, not
-visual correctness. Runtime testing with a loaded shader pack is still required. When
-reporting a rendering issue, include both `Aetherium Voxy G-buffer redirect` lines and
-the corresponding `Aetherium Voxy pipeline substitute` lines from the log.
+visual correctness. Runtime rendering must still be checked in game.
