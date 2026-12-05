@@ -1,3 +1,4 @@
+//? if MC_26_3
 package me.cortex.voxy.client.mixin.aetherium;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -29,3 +30,4 @@ public abstract class MixinAetheriumShaderPackEngine {
         }
     }
 }
+//? endif
